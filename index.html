@@ -26,7 +26,7 @@ audio{width:100%}.hear{display:flex;align-items:center;justify-content:center;ga
 .name{display:flex;align-items:center;gap:14px}.name input{flex:1;min-width:0;min-height:52px;padding:8px 14px;background:#e8d5a9;color:var(--ink);border:2px solid var(--gold);border-radius:4px}.name input::placeholder{color:#6f5632}.from{width:100%;max-width:640px}
 .page>.notes{width:100%;max-width:640px}.list{width:100%;max-width:820px;display:grid;gap:22px}.item{display:flex;gap:20px;align-items:flex-start}.item>img{width:132px;aspect-ratio:4/5;object-fit:cover;border:2px solid var(--gold);border-radius:3px;flex:none}.item .notes{flex:1;min-width:0}
 .send{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}a.b{display:grid;place-items:center;text-decoration:none}.sendbox{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px}.said{min-height:3em;font-size:19px;line-height:1.4;color:#ffe9bd;text-align:center;text-wrap:balance}.again{min-height:44px;padding:8px 14px;text-decoration:underline;text-underline-offset:4px;color:#dcc692;cursor:pointer}.card .send{width:100%;flex-wrap:nowrap}.card .submit{flex:1}.card .sendbox .b{min-height:54px;font-size:21px}
-.notes h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.bad .copy{outline:3px solid #ffe9bd;outline-offset:2px}.log .notes h3:after{content:"saved"!important}.slot{display:flex;flex-direction:column;gap:14px}.notes.sent h3:after{visibility:visible}.notes h3:after{visibility:hidden;content:"done";font-size:16px;font-weight:400;color:#5b4120;flex:none}.out{min-height:160px;font-size:18px}.clear{min-height:48px;padding:6px 16px;text-decoration:underline;text-underline-offset:4px;color:#dcc692}
+.notes h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.bad .copy{outline:3px solid #ffe9bd;outline-offset:2px}.log .notes h3:after{content:"saved"!important}.slot{display:flex;flex-direction:column;gap:14px}.notes.sent h3:after{visibility:visible}.notes h3:after{visibility:hidden;content:"copied";font-size:16px;font-weight:400;color:#5b4120;flex:none}.out{min-height:160px;font-size:18px}.clear{min-height:48px;padding:6px 16px;text-decoration:underline;text-underline-offset:4px;color:#dcc692}
 #bar{position:sticky;bottom:0;display:flex;align-items:center;justify-content:center;gap:26px;padding:12px 20px 14px;background:linear-gradient(transparent,#160e08 24%);z-index:2}#bar .b{min-width:190px}#pos{min-width:92px;text-align:center;font-size:20px}
 #bar.last{position:static;background:none;padding-top:0}#bar.last .b{flex:none;min-width:190px}
 @media(max-width:820px){:root{--fh:auto}body{background-attachment:scroll;background-size:auto 100vh;background-repeat:repeat}.page{padding:22px 16px 28px;gap:18px}
@@ -72,7 +72,7 @@ async function copy(z,t,done){const o=z.querySelector('.out');o.value=t;let ok=f
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
 // notes: kept in this browser only; D.notes['hero/Part'] = {all: which mark, note}
 const MARKS=['Love it','Okay','Change this'],PARTS=['Face','Hair','Body','Clothes','Weapon','Voice','Background','Whole picture'];let D={},SAVED=true;
-const store=(k,d)=>{D=Object.assign(d,load(k));if(!D.notes)D.notes={};D.sent=D.sent||{};D.out=D.out||[];D.key=k;try{D.from=localStorage.getItem(NAME)||D.from}catch(e){}};
+const store=(k,d)=>{D=Object.assign(d,load(k));if(!D.notes)D.notes={};D.sent=D.sent||{};D.out=D.out||[];D.key=k;const only=Object.keys(D.sent).filter(x=>!D.sent[x].id);only.forEach(x=>delete D.sent[x]);if(only.length)setTimeout(()=>resend(only),1500);try{D.from=localStorage.getItem(NAME)||D.from}catch(e){}};
 // the name is asked once and shared by both pages; it also goes into lines that still wait
 const NAME='hero-notes-name',setName=v=>{D.from=v;D.out.forEach(x=>x.line.from=one(v));try{localStorage.setItem(NAME,v)}catch(e){}keepAll()};
 const keepAll=()=>{try{localStorage.setItem(D.key,JSON.stringify(D));SAVED=true}catch(e){SAVED=false}};
@@ -90,7 +90,7 @@ const entry=(k,hero,part,mark,note)=>{const n=D.notes[k]||{};mark=mark||(n.all>=
 // blocks() gives all entries. D.out = submitted, not confirmed yet. D.sent[k] = {t,id} confirmed. An entry in neither, or changed since, is new
 const fresh=()=>blocks().filter(b=>{const q=D.out.filter(x=>x.k===b.k).pop();return(q||D.sent[b.k]||{}).t!==b.t}),message=list=>{let h='';return`${TITLE}\n${one(D.from||'')?`From: ${one(D.from)}\n`:''}${list.map(b=>`${b.hero!==h?`\n[${h=b.hero}]\n`:''}${b.part}: ${[b.mark,b.note].filter(Boolean).join(' - ')}`).join('\n')}\n`};
 // the log's address comes from settings.json; opened as a file without a full address there is no log, then notes are copied
-const ADDRESS="",LOG=location.protocol.startsWith('http')||ADDRESS.startsWith('http')?ADDRESS:'';
+const ADDRESS="https://hero-notes.hero-notes.workers.dev/log",LOG=location.protocol.startsWith('http')||ADDRESS.startsWith('http')?ADDRESS:'';
 const newId=()=>'n'+[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');
 // the only place that sends: a list of lines {id, time, from, page, hero, part, mark, note}. done() only if the log confirms every line
 async function sendNotes(entries,done,failed){const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);let ok=false;
@@ -98,7 +98,7 @@ async function sendNotes(entries,done,failed){const c=new AbortController(),t=se
  clearTimeout(t);ok?done():failed()}
 if(LOG)document.documentElement.classList.add('log');
 let busy=false,tries=0,timer=0;
-const HINT=LOG?'Sends all your notes so far.':matchMedia('(pointer:coarse)').matches?'Opens a message with your notes. Send it to the person who gave you this page.':'Copies your notes. Paste them into a message to the person who gave you this page.',say=(z,t)=>{z.querySelector('.said').textContent=t||(!LOG||!D.out.length?HINT:busy&&!tries?'Saving…':'Not saved yet, trying again. Your notes are kept here.');z.classList.toggle('bad',!!LOG&&D.out.length>0&&(!busy||tries>0))};
+const HINT=LOG?'Sends all your notes so far.':'Copies all your notes so far.',say=(z,t)=>{z.querySelector('.said').textContent=t||(!LOG||!D.out.length?HINT:busy&&!tries?'Saving…':'Not saved yet, trying again. Your notes are kept here.');z.classList.toggle('bad',!!LOG&&D.out.length>0&&(!busy||tries>0))};
 const sayAll=t=>$$('.sendbox').forEach(z=>say(z,t));
 // sends what waits; tries again after 5, 15, then every 60 seconds, when back online and at the next opening. The ids stay the same, so nothing counts twice
 function flush(){clearTimeout(timer);if(!LOG||busy||!D.out.length)return;busy=true;sayAll();const part=D.out.slice(0,60);
@@ -108,24 +108,25 @@ addEventListener('online',flush);document.addEventListener('visibilitychange',()
 addEventListener('beforeunload',e=>{if(D.out.length||fresh().length){e.preventDefault();e.returnValue=''}});
 // the same page open twice: take over what the other one stored
 addEventListener('storage',e=>{if(e.key===NAME)D.from=e.newValue||D.from;if(e.key===D.key&&e.newValue){D=Object.assign({key:D.key},JSON.parse(e.newValue));$$('.notes textarea').forEach(t=>{if(t!==document.activeElement)t.value=D.notes[t.closest('.notes').dataset.key]?.note||''});links();sayAll()}});
-const sendBox=last=>`<div class="sendbox${last?' last':''}"><div class="send"><button class="b go submit" type="button">Send my notes</button><button class="b copy" type="button">${last?'Copy my notes':'Copy'}</button></div><p class="said" role="status">${HINT}</p><div class="ask" hidden><label>Your name<input class="askname" maxlength="40" autocomplete="given-name"></label><button class="b go named" type="button">Send</button></div><p class="tail"><span class="count"></span><button class="again" type="button" hidden>Send everything again</button></p><textarea class="out" readonly hidden aria-label="Your notes as text"></textarea></div>`;
+const sendBox=last=>`<div class="sendbox${last?' last':''}"><div class="send"><button class="b go submit" type="button">Submit my notes</button><button class="b copy" type="button">${last?'Copy my notes':'Copy'}</button></div><p class="said" role="status">${HINT}</p><div class="ask" hidden><label>Your name<input class="askname" maxlength="40" autocomplete="given-name"></label><button class="b go named" type="button">Send</button></div><p class="tail"><span class="count"></span><button class="again" type="button" hidden>Send everything again</button></p><textarea class="out" readonly hidden aria-label="Your notes as text"></textarea></div>`;
 const endPage=list=>`<h1 tabindex="-1">Your notes</h1>${list?`<div class="list">${list}</div>`:'<p>No notes yet. Go back to any hero and tap a mark or write a line.</p>'}
 <label class="name from"><span>From</span><input id="from" maxlength="40" autocomplete="off" placeholder="Your name" value="${esc(D.from||'')}"></label>${sendBox(true)}${other(...OTHER)}<p class="small" id="kept"></p><button class="clear" id="clear" type="button">Clear my notes</button>`;
-const links=()=>{const all=blocks(),c=Object.keys(D.sent).length;$$('.sendbox .again').forEach(a=>a.hidden=!c||!all.length);$$('.count').forEach(x=>x.textContent=c?`${c} ${c>1?'notes':'note'} ${LOG?'saved':'done'}`:'');
+const links=()=>{const all=blocks(),c=Object.keys(D.sent).length;$$('.sendbox .again').forEach(a=>a.hidden=!c||!all.length);$$('.count').forEach(x=>x.textContent=c?`${c} ${c>1?'notes':'note'} ${LOG?'saved':'copied'}`:'');
  $$('.notes').forEach(n=>{const k=n.dataset.key,b=all.find(x=>x.k===k),i=k.indexOf('/');n.classList.toggle('sent',!!b&&D.sent[k]?.t===b.t);
   n.querySelectorAll('[data-mark]').forEach((x,j)=>{const v=D.notes[k]?.all===j;x.classList.toggle('sel',v);x.setAttribute('aria-pressed',v)});
   n.querySelectorAll('[data-part]').forEach(x=>{const c=k.slice(0,i+1)+x.dataset.part;x.classList.toggle('sel',c===k);x.setAttribute('aria-pressed',c===k);x.classList.toggle('has',used(c))})});
  if($('#kept'))$('#kept').textContent=SAVED?'Your notes stay on this device until you clear them.':'This browser cannot keep your notes. Please submit or copy them before you close the page.'};
-const PASTE='Now paste them into a message and send it to the person who gave you this page.';
+const PASTE='Now paste them into a message.';
 async function ship(a){const z=a.closest('.sendbox'),all=blocks(),again=a.classList.contains('again')||a.classList.contains('named')&&!!z.dataset.again,list=again?all:fresh();calm();
  if(!list.length&&D.out.length)return flush();
  if(!all.length)return say(z,'Write a note or press a mark first.');
  if(!list.length)return say(z,'Nothing new since last time. All your notes are '+(LOG?'saved.':'copied.'));
  if(!one(D.from||'')){z.dataset.again=again?1:'';z.classList.add('asking');z.querySelector('.ask').hidden=false;return z.querySelector('.askname').focus()}
- if(!LOG){const T=message(list);let ok=false;if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text:T});ok=true;say(z,'Thank you!')}catch(e){if(e.name==='AbortError')return say(z,'Not sent yet. Your notes are kept here.')}}if(ok||await copy(z,T,'Your notes are copied. '+PASTE)){list.forEach(b=>D.sent[b.k]={t:b.t});keepAll();links()}return}
+ if(!LOG){if(await copy(z,message(list),'Your notes are copied. '+PASTE)){list.forEach(b=>D.sent[b.k]={t:b.t});keepAll();links()}return}
  const time=new Date().toISOString(),from=one(D.from||'');
  list.forEach(b=>{if(D.out.some(x=>x.k===b.k&&x.t===b.t))return;const old=D.sent[b.k];D.out.push({k:b.k,t:b.t,line:{id:old?.t===b.t&&old.id||newId(),time,from,page:PAGE,hero:b.hero,part:b.part,mark:b.mark,note:b.note}})});
  tries=0;keepAll();links();flush()}
+const resend=only=>{const from=one(D.from||'');if(!from)return;const time=new Date().toISOString();blocks().filter(b=>only.includes(b.k)&&!D.out.some(x=>x.k===b.k&&x.t===b.t)).forEach(b=>D.out.push({k:b.k,t:b.t,line:{id:newId(),time,from,page:PAGE,hero:b.hero,part:b.part,mark:b.mark,note:b.note}}));keepAll();links();flush()};
 const press=(b,v)=>{b.classList.toggle('pressed',v);b.setAttribute('aria-pressed',v)};
 let sure=0;
 const calm=()=>{sayAll();$$('.sendbox.asking').forEach(z=>{z.classList.remove('asking');z.querySelector('.ask').hidden=true});$$('.sendbox .out').forEach(x=>x.hidden=true)};
