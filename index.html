@@ -127,8 +127,11 @@ async function ship(a){const z=a.closest('.sendbox'),all=blocks(),again=a.classL
  list.forEach(b=>{if(D.out.some(x=>x.k===b.k&&x.t===b.t))return;const old=D.sent[b.k];D.out.push({k:b.k,t:b.t,line:{id:old?.t===b.t&&old.id||newId(),time,from,page:PAGE,hero:b.hero,part:b.part,mark:b.mark,note:b.note}})});
  tries=0;keepAll();links();flush()}
 const resend=only=>{const from=one(D.from||'');if(!from)return;const time=new Date().toISOString();blocks().filter(b=>only.includes(b.k)&&!D.out.some(x=>x.k===b.k&&x.t===b.t)).forEach(b=>D.out.push({k:b.k,t:b.t,line:{id:newId(),time,from,page:PAGE,hero:b.hero,part:b.part,mark:b.mark,note:b.note}}));keepAll();links();flush()};
-const V=1798591362,newer=async()=>{try{const v=(await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json()).v;if(v>V&&sessionStorage.getItem('hero-page')!==String(v)&&!/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)&&$$('audio').every(a=>a.paused)){sessionStorage.setItem('hero-page',v);keepAll();QUIETLY=true;location.replace(location.pathname+'?v='+v)}}catch(e){}};
+const V=1798599405,newer=async()=>{try{const v=(await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json()).v;if(v>V&&sessionStorage.getItem('hero-page')!==String(v)&&!/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)&&$$('audio').every(a=>a.paused)){sessionStorage.setItem('hero-page',v);keepAll();QUIETLY=true;location.replace(location.pathname+'?v='+v)}}catch(e){}};
 let QUIETLY=false;setTimeout(newer,400);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newer()});
+const hit=kind=>{try{let s=sessionStorage;if(location.hash==='#test')s.setItem('hero-test','1');if(s.getItem('hero-hit-'+kind))return;s.setItem('hero-hit-'+kind,'1');fetch(ADDRESS.replace(/log$/,'hit'),{method:'POST',credentials:'omit',keepalive:true,body:JSON.stringify({kind,test:s.getItem('hero-test')?1:0})}).catch(()=>{})}catch(e){}};
+hit('open');try{if(!localStorage.getItem('hero-been')){localStorage.setItem('hero-been','1');hit('visitor')}}catch(e){}
+document.addEventListener('click',()=>setTimeout(()=>{try{if(at>=0)hit('hero')}catch(e){}},50));
 const press=(b,v)=>{b.classList.toggle('pressed',v);b.setAttribute('aria-pressed',v)};
 let sure=0;
 const calm=()=>{sayAll();$$('.sendbox.asking').forEach(z=>{z.classList.remove('asking');z.querySelector('.ask').hidden=true});$$('.sendbox .out').forEach(x=>x.hidden=true)};
